@@ -1,7 +1,5 @@
 All Safe Houses
 
-This is the source upload. The ready-to-use ASI is in the built zip, not in this folder.
-
 I hated that Crime City Game 6 took your houses away at the end of the game. All five safehouses are in there, and the story still hands you one at a time like a landlord with trust issues. So I put them back.
 
 All Safe Houses is a modified version of Home Sweet Home by sjackp. That mod restores Jason's house after Chapter 1, inside and out. All credit for that work goes to sjackp. I added the other four safehouses. The original repo is here: https://github.com/sjackp/Home-Sweet-Home
