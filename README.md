@@ -34,9 +34,10 @@ Save behavior
 
 The houses are added when the save loads. The save file stays untouched. Remove the mod, load again, and the extra houses are gone.
 
-Known issue
+Known issues
 
 Lucia cannot use the bed or stash at Jason's house. Jason can. I have not fixed that one.
+The hotel on the outskirts (not the one in VC) shows there is a disturbance 24/7.
 
 Remove
 
