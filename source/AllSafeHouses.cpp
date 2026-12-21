@@ -251,7 +251,9 @@ void run() {
         0xA3B96F8F322C9361ull, 0xA89B909E4BE89767ull, 0xA6086093FE83E4CEull,
         0x2BA240376BEA9F2Dull, 0xEDA0A7BDCD7EF35Dull, 0xEE3128C6E8B2F554ull, 0xF85AE000CC47E5D3ull,
         0x85651925A68983A5ull, 0xEF42C48328864646ull, 0x4BFEB469A5C1A308ull,
-        0xD1F0E9882BD42914ull, 0x6F9A64F38E2B40A7ull
+        0xD1F0E9882BD42914ull, 0x6F9A64F38E2B40A7ull,
+        0xB7CB1BED799F158Eull, 0x0430B50DC8065BD9ull,
+        0x93551A734004CA67ull, 0x26A8372BB81C7A4Full
     };
     for (auto id : required) if (!nativeExists(id)) { tell("All Safe Houses: required native missing; disabled."); for (;;) WAIT(1000); }
     if (!GetModuleFileNameA(module, baselinePath, MAX_PATH)) { for (;;) WAIT(1000); }
@@ -264,6 +266,7 @@ void run() {
     ownerBackendReady = ownerBackend.initialize();
     logLine(ownerBackendReady ? "All Safe Houses: exact-build ownership callbacks verified." : "All Safe Houses: ownership callback guard failed; scenery preview remains available.");
     tell("Key Lento restoration loads automatically. Ctrl+Shift+F11 turns it off.");
+    tell("All Safe Houses: LIVE SCRIPT start");
     const bool havePedNative = nativeExists(0xD1F0E9882BD42914ull);
     Ped startupPlayer = PLAYER::PLAYER_PED_ID();
     const bool loadedBeforeWorld = !(startupPlayer.valid() && ENTITY::DOES_ENTITY_EXIST(startupPlayer));
@@ -271,6 +274,11 @@ void run() {
     house::OwnerState startupKeyLento;
     ULONGLONG nextOwnerRead = 0;
     bool haveOwnerRead = false;
+    ULONGLONG gateSince = 0;
+    ULONGLONG nextReadinessLog = 0;
+    bool gameplayReady = false;
+    bool lastRawReady = false;
+    int lastPlayerIndex = -1;
     ULONGLONG nextApply = 0;
     ULONGLONG nextCommand = 0;
     for (;;) {
@@ -288,12 +296,50 @@ void run() {
             haveOwnerRead = ownerBackendReady && ownerBackend.read(startupKeyLento);
             nextOwnerRead = now + 500;
         }
-        bool playable = !DLC::GET_IS_LOADING_SCREEN_ACTIVE() && player.valid() &&
-            ENTITY::DOES_ENTITY_EXIST(player) && haveOwnerRead;
-        if (ownerBackendReady && now >= nextGrant && player.valid() && ENTITY::DOES_ENTITY_EXIST(player)) {
+        const bool loadingScreen = DLC::GET_IS_LOADING_SCREEN_ACTIVE();
+        const bool playerPresent = player.valid() && ENTITY::DOES_ENTITY_EXIST(player);
+        const int playerIndex = playerPresent ? PLAYER::GET_PLAYER_INDEX() : -1;
+        const bool playerPlaying = playerIndex >= 0 && PLAYER::IS_PLAYER_PLAYING(playerIndex);
+        const bool gameplayCam = CAM::IS_GAMEPLAY_CAM_RENDERING();
+        const bool fadedIn = CAM::IS_SCREEN_FADED_IN();
+        const bool rawReady = !loadingScreen && playerPresent && haveOwnerRead &&
+            playerPlaying && gameplayCam && fadedIn;
+
+        if (rawReady != lastRawReady || playerIndex != lastPlayerIndex) {
+            char gateLog[220];
+            std::snprintf(gateLog, sizeof(gateLog),
+                "All Safe Houses readiness: raw=%d loading=%d ped=%d playing=%d cam=%d faded=%d owner=%d player=%d gate=%d",
+                rawReady, loadingScreen, playerPresent, playerPlaying, gameplayCam, fadedIn,
+                haveOwnerRead, playerIndex, gameplayReady);
+            logLine(gateLog);
+            lastRawReady = rawReady;
+            lastPlayerIndex = playerIndex;
+        } else if (!gameplayReady && now >= nextReadinessLog) {
+            char gateLog[220];
+            std::snprintf(gateLog, sizeof(gateLog),
+                "All Safe Houses readiness: raw=%d loading=%d ped=%d playing=%d cam=%d faded=%d owner=%d player=%d gate=%d",
+                rawReady, loadingScreen, playerPresent, playerPlaying, gameplayCam, fadedIn,
+                haveOwnerRead, playerIndex, gameplayReady);
+            logLine(gateLog);
+        }
+        if (!gameplayReady && now >= nextReadinessLog) nextReadinessLog = now + 1000;
+
+        if (!rawReady) {
+            if (gameplayReady) logLine("All Safe Houses readiness: gameplay gate reset; waiting for the next gameplay state.");
+            gameplayReady = false;
+            gateSince = 0;
+        } else if (!gameplayReady) {
+            if (!gateSince) gateSince = now;
+            if (now - gateSince >= 1000) {
+                gameplayReady = true;
+                logLine("All Safe Houses readiness: gameplay gate open.");
+            }
+        }
+
+        if (gameplayReady && ownerBackendReady && now >= nextGrant) {
             grant_all_safehouses(ownerBackend); nextGrant = now + 3000;
         }
-        if (automaticStart.observe(playable, startupKeyLento, now)) {
+        if (automaticStart.observe(gameplayReady, startupKeyLento, now)) {
             if (loadedBeforeWorld && !warnedBeforeWorld) {
                 warnedBeforeWorld = true;
                 showNotification("All Safe Houses: memory-only safehouse changes loaded.");
@@ -379,10 +425,5 @@ BOOL APIENTRY DllMain(HMODULE self, DWORD reason, LPVOID) {
     }
     return TRUE;
 }
-
-
-
-
-
 
 
