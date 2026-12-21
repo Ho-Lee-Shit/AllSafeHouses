@@ -41,6 +41,7 @@ The houses are added when the save loads. The save file stays untouched. Remove 
 
 - Lucia cannot use the bed or stash at Jason's house. Jason can. I have not fixed that one.
 - The hotel on the outskirts, not the one in VC, shows there is a disturbance 24/7.
+- The red car from the loading scene disappears after the player moves. I have not fixed that one.
 
 ## Remove
 
@@ -81,4 +82,3 @@ ViceHook is its own project. Credit for ViceHook goes to its authors:
 https://github.com/0x000NULL/vicehook
 
 Have fun. This is for educational purposes only.
-
