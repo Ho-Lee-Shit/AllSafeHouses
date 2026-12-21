@@ -41,7 +41,7 @@ The houses are added when the save loads. The save file stays untouched. Remove 
 
 - Lucia cannot use the bed or stash at Jason's house. Jason can. I have not fixed that one.
 - The hotel on the outskirts, not the one in VC, shows there is a disturbance 24/7.
-- The red car from the loading scene disappears after the player moves. I have not fixed that one.
+- When an unowned safehouse is granted, the player's personal car is moved to another residence. It disappears from its parking spot and the map still shows it at the new residence. I have not fixed that one.
 
 ## Remove
 

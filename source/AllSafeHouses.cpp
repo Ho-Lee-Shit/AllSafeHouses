@@ -31,6 +31,7 @@ constexpr size_t kExteriorCount = sizeof(mapRules) / sizeof(mapRules[0]) - 4;
 bool haveExterior = false;
 bool loadingHouse = false, mapsPrepared = false;
 bool interiorSuspended = false;
+ULONGLONG layoutUntil = 0;
 ULONGLONG loadDeadline = 0, nextMapRequest = 0, nextGrant = 0;
 house::OwnerBackend ownerBackend;
 house::OwnerPreview ownerPreview;
@@ -86,13 +87,14 @@ void prepareMaps() {
         std::snprintf(message, sizeof(message), "All Safe Houses map snapshot: %s key=%016llx active=%d", rule.label, rule.key, rule.previous);
         logLine(message);
     }
-    mapsPrepared = true;
+    mapsPrepared = true; layoutUntil = GetTickCount64() + 5000;
 }
 void applyMaps(bool interiorLoaded) {
     if (!mapsPrepared) return;
     for (auto& rule : mapRules) {
         if (rule.capturable && !haveExterior) continue;
         if (rule.afterLoad && !interiorLoaded) continue;
+        if (rule.capturable && rule.touched && GetTickCount64() > layoutUntil) continue;
         if (mapGroupActive(rule.key) != rule.wanted) { setMapGroup(rule.key, rule.wanted); rule.touched = true; }
     }
 }
@@ -226,10 +228,17 @@ void refreshHouseInterior(int target) {
     if (target != ownedInterior || interiorSuspended) {
         ownedInterior = target;
         readSets(target, previous);
-        interiorSuspended = false;
+        interiorSuspended = false; layoutUntil = GetTickCount64() + 5000;
         logLine("All Safe Houses: streamed house reacquired; restoration remains enabled.");
     }
-    writeSets(target, captured);
+    if (GetTickCount64() <= layoutUntil) { writeSets(target, captured); return; }
+    static unsigned reported = ~0u; bool actual[kCount]; readSets(target, actual); unsigned changed = 0;
+    for (size_t i = 0; i < kCount; i++) changed += actual[i] != captured[i];
+    if (changed != reported) {
+        char message[180];
+        std::snprintf(message, sizeof(message), "All Safe Houses: the game has changed %u of %zu layout sets; leaving them.", changed, kCount);
+        logLine(message); reported = changed;
+    }
 }
 void stop() {
     if (!enabled && !loadingHouse && !mapsPrepared) return;
@@ -281,6 +290,7 @@ void run() {
     int lastPlayerIndex = -1;
     ULONGLONG nextApply = 0;
     ULONGLONG nextCommand = 0;
+    ULONGLONG nextValid = 0;
     for (;;) {
         bool captureKey = key(VK_F6), applyKey = key(VK_F8), stopKey = key(VK_F11);
         if (GetTickCount64() >= nextCommand) { stopKey = offCommand() || stopKey; nextCommand = GetTickCount64() + 500; }
@@ -366,7 +376,9 @@ void run() {
             target = houseHandle();
             inside = INTERIOR::GET_INTERIOR_FROM_ENTITY(player);
         }
-        if (enabled && !ownerPreview.valid(ownerBackend)) {
+        bool checkRecords = enabled && (loadingScreen || now >= nextValid);
+        if (checkRecords) nextValid = now + 100;
+        if (checkRecords && !ownerPreview.valid(ownerBackend)) {
             logLine("All Safe Houses: property registry changed; waiting for loaded save.");
             stop(); automaticStart.reset();
         }
@@ -425,5 +437,3 @@ BOOL APIENTRY DllMain(HMODULE self, DWORD reason, LPVOID) {
     }
     return TRUE;
 }
-
-
