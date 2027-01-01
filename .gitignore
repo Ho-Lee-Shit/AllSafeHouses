@@ -1,0 +1,13 @@
+# Main mod build output
+/*.asi
+/source/*.obj
+
+# Save fixer build output
+/dist/
+/save-fixer/*.obj
+/save-fixer/*.spec
+/save-fixer/__pycache__/
+/save-fixer/build-pyinstaller/
+
+# Local release staging
+/release/

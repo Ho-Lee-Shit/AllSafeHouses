@@ -97,10 +97,10 @@ public:
         return false;
     }
     void add_for(std::uint32_t owner, std::uint32_t property) const { addOwner(owner, property); }
+    void remove_for(std::uint32_t owner, std::uint32_t property) const { removeOwner(owner, property); }
     void activate_for(std::uint32_t property, bool active) const { setActive(property, active); }
     void add(std::uint32_t owner) const { addOwner(owner, propertyKey); }
     void remove(std::uint32_t owner) const { removeOwner(owner, propertyKey); }
     void activate(bool active) const { setActive(propertyKey, active); }
 };
 }
-

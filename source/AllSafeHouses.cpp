@@ -7,6 +7,7 @@
 #include "house_sets.h"
 #include "house_ownership_runtime.h"
 #include "house_auto.h"
+#include "site_repairs.h"
 
 namespace {
 constexpr unsigned kBuild = 1794606036;
@@ -369,6 +370,7 @@ void run() {
         }
         if (!player.valid() || !havePedNative || !ENTITY::DOES_ENTITY_EXIST(player)) { WAIT(100); continue; }
         Vector3 p = ENTITY::GET_ENTITY_COORDS(player, FALSE);
+        if (enabled) house::site_repairs::update(now, p);
         float dx = p.x + 2351.63f, dy = p.y + 5522.83f;
         bool nearby = dx * dx + dy * dy < 150.0f * 150.0f;
         int target = 0, inside = 0;

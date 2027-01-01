@@ -1,0 +1,9 @@
+jh-savepack.exe is built from jh_savepack.c (no C runtime, Windows x64), for example with LLVM:
+  clang --target=x86_64-pc-windows-msvc -O1 -ffreestanding -fno-builtin -fno-stack-protector -mno-stack-arg-probe -c jh_savepack.c -o jh_savepack.obj
+  lld-link /subsystem:console /entry:mainCRTStartup /nodefaultlib /stack:0x400000,0x400000 /out:jh-savepack.exe jh_savepack.obj kernel32.lib
+(kernel32.lib from the Windows SDK, or made with llvm-dlltool from a .def listing the 11 kernel32 functions it imports.)
+
+Linux (PengVIn / Ubuntu): the same jh_savepack.c builds against libc, plus the Microsoft x64
+calling-convention glue in jh_call_x64.S (the game's save cipher is MS x64 code):
+  cc -O2 -o jh-savepack jh_savepack.c jh_call_x64.S
+Own-StarletMotel.py builds this automatically when it cannot find jh-savepack next to it.

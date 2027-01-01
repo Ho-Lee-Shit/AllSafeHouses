@@ -20,4 +20,4 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Third-party components retain their own licenses; see THIRD_PARTY.md.
+Third-party components retain their own licenses; see THIRD_PARTY.txt. The save-fixer directory is GPL-3.0-or-later; its license and notices are in save-fixer/licenses.
