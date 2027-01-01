@@ -68,7 +68,7 @@ The tool works offline while the game is closed. Use it only after you remove Al
 
 The fixer makes a full backup of every affected save folder before changing anything. Backups are stored under `%LOCALAPPDATA%\AllSafeHousesSaveFixer\backups`.
 
-If the fixer cannot find the game executable, set `ALLSAFEHOUSES_GAME_EXE` to the full path of `game_scarlett_master.exe`, then start the fixer again.
+If the fixer cannot find the game executable automatically, it asks you to select `game_scarlett_master.exe`. Choose the file in your game folder, not the launcher.
 
 ### Which chapter do I choose?
 

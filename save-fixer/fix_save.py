@@ -328,6 +328,7 @@ def gui():
     info = tk.StringVar(value="Close the game before fixing saves. Choose your profile data folder, its saves folder, or a save folder inside it.")
     folder = tk.StringVar()
     state = {"rows": []}
+    chosen_game = {"path": game_exe()}
 
     top = ttk.Frame(root, padding=10); top.pack(fill="x")
     ttk.Label(top, textvariable=info, wraplength=980, justify="left").pack(fill="x")
@@ -367,6 +368,21 @@ def gui():
     def rows():
         return state["rows"]
 
+    def get_game_exe():
+        if chosen_game["path"] and Path(chosen_game["path"]).is_file():
+            return Path(chosen_game["path"])
+        picked = filedialog.askopenfilename(parent=root, title="Find game_scarlett_master.exe",
+                                            filetypes=[("game_scarlett_master.exe", "game_scarlett_master.exe"),
+                                                       ("Executable files", "*.exe"), ("All files", "*.*")])
+        if not picked:
+            return None
+        path = Path(picked)
+        if path.name.lower() != "game_scarlett_master.exe":
+            messagebox.showerror("Save Fixer", "Choose game_scarlett_master.exe, not the launcher or another program.")
+            return None
+        chosen_game["path"] = path
+        return path
+
     def choose_folder():
         start = folder.get() or os.getcwd()
         p = filedialog.askdirectory(initialdir=start, title="Select your profile data folder or save folder")
@@ -385,9 +401,10 @@ def gui():
             status.set("No saves found under this folder.")
             messagebox.showerror("Save Fixer", "No SARC saves found under this folder.\n\nChoose your profile data folder (the folder named after your profile in the data folder), its saves folder, or a save folder inside it.")
             return
-        helper, game = helper_path(), game_exe()
+        helper, game = helper_path(), get_game_exe()
         if not game:
-            messagebox.showerror("Save Fixer", "game_scarlett_master.exe was not found.\nSet ALLSAFEHOUSES_GAME_EXE to its full path and restart the fixer."); return
+            status.set("Game executable not selected. No saves were changed.")
+            return
         for r, (sarc_dir, version, mtime) in enumerate(slots):
             sarc = sarc_dir.name
             check = tk.BooleanVar(value=False); chap = tk.StringVar(value="")
@@ -429,9 +446,9 @@ def gui():
             messagebox.showerror("Save Fixer", "Choose the story step for: " + ", ".join(missing)); return
         if not messagebox.askyesno("Save Fixer", "Fix %d selected save(s)?\n\nA full backup of the affected save folders will be created first.\nMake sure the game is closed." % len(selected)):
             return
-        game, helper = game_exe(), helper_path()
+        game, helper = get_game_exe(), helper_path()
         if not game:
-            messagebox.showerror("Save Fixer", "game_scarlett_master.exe was not found."); return
+            status.set("Game executable not selected. No saves were changed."); return
         todo = [(it["sarc"], it["version"], chapter_number(it["chapter"].get())) for it in selected]
         try:
             backup, done = fix_rows(Path(folder.get()), todo, helper, game)
