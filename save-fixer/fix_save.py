@@ -192,19 +192,40 @@ def latest_version(slot_dir):
 
 
 def saved_slots(save_folder):
+    """Every newest SARC save below a profile data folder, saves folder, or save slot."""
+    root = Path(save_folder)
+    roots = [root]
+    if root.name.lower() != "saves":
+        saves_children = [p for p in root.iterdir() if p.is_dir() and p.name.lower() == "saves"]
+        if saves_children:
+            roots = saves_children
     slots = []
-    for slot in sorted(save_folder.iterdir()):
-        if slot.is_dir() and slot.name.startswith("SARC"):
-            version = latest_version(slot)
-            if version:
-                slots.append((slot.name, version, (version / "0").stat().st_mtime))
+    for start in roots:
+        root_depth = len(start.parts)
+        for current, dirs, _files in os.walk(start):
+            cur = Path(current)
+            if len(cur.parts) - root_depth >= 6:
+                dirs[:] = []
+                continue
+            keep = []
+            for name in sorted(dirs, key=str.lower):
+                path = cur / name
+                if name.startswith("SARC"):
+                    version = latest_version(path)
+                    if version is not None:
+                        slots.append((path, version, (version / "0").stat().st_mtime))
+                    continue
+                if not name.startswith("."):
+                    keep.append(name)
+            dirs[:] = keep
+    slots.sort(key=lambda item: (str(item[0].parent).lower(), item[0].name.lower()))
     return slots
 
 
 def find_latest_sarc(save_slot):
     opts = []
-    for sarc, version, mtime in saved_slots(Path(save_slot)):
-        opts.append((mtime, sarc, version))
+    for sarc_dir, version, mtime in saved_slots(Path(save_slot)):
+        opts.append((mtime, sarc_dir.name, version))
     if not opts:
         raise FileNotFoundError("no SARC save found in " + str(save_slot))
     opts.sort(key=lambda x: x[0], reverse=True)
@@ -218,13 +239,25 @@ def inspect_version(version, helper, game):
         return read_state(dst.read_bytes())
 
 
-def backup_folder(save_folder):
+def backup_save_folders(save_folder, slot_dirs):
     root = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "AllSafeHousesSaveFixer" / "backups"
-    target = root / (save_folder.name + "-" + time.strftime("%Y%m%d-%H%M%S"))
-    if target.exists():
-        target = root / (target.name + "-1")
+    target = root / (Path(save_folder).name + "-" + time.strftime("%Y%m%d-%H%M%S"))
+    bump = 1
+    while target.exists():
+        target = root / ((Path(save_folder).name + "-" + time.strftime("%Y%m%d-%H%M%S")) + "-" + str(bump))
+        bump += 1
     target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(save_folder, target, copy_function=shutil.copy2)
+    base = Path(save_folder)
+    for slot_dir in sorted(set(slot_dirs), key=lambda p: str(p).lower()):
+        try:
+            rel = slot_dir.relative_to(base)
+        except ValueError:
+            rel = Path(slot_dir.name)
+        if not rel.parts:
+            rel = Path(slot_dir.name)
+        dest = target / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(slot_dir, dest, copy_function=shutil.copy2)
     return target
 
 
@@ -247,7 +280,7 @@ def fix_rows(save_folder, rows, helper, game):
             if tags.count(BAD_TAG) or names.count(BAD_DISCOVERY) or not names.count(CHAPTERS[chapter][0]):
                 raise RuntimeError(sarc + ": repacked save failed verification")
             staged.append((sarc, version, out0.read_bytes(), out1.read_bytes(), CHAPTERS[chapter][0]))
-        backup = backup_folder(save_folder)
+        backup = backup_save_folders(save_folder, [version.parent.parent for _, version, _ in rows])
         written = []
         try:
             for sarc, version, b0, b1, home in staged:
@@ -290,9 +323,9 @@ def gui():
 
     root = tk.Tk()
     root.title("All Safe Houses Save Fixer")
-    root.geometry("1040x720")
-    root.minsize(850, 500)
-    info = tk.StringVar(value="Close the game before fixing saves. Choose your save folder (the folder that contains SARC0000~..., SARC0015~...).")
+    root.geometry("1280x760")
+    root.minsize(1000, 500)
+    info = tk.StringVar(value="Close the game before fixing saves. Choose your profile data folder, its saves folder, or a save folder inside it.")
     folder = tk.StringVar()
     state = {"rows": []}
 
@@ -336,29 +369,31 @@ def gui():
 
     def choose_folder():
         start = folder.get() or os.getcwd()
-        p = filedialog.askdirectory(initialdir=start, title="Select the save folder containing SARC0000~...")
+        p = filedialog.askdirectory(initialdir=start, title="Select your profile data folder or save folder")
         if not p:
             return
         folder.set(p); scan()
 
     def scan():
-        listframe.delete("all"); state["rows"].clear()
+        state["rows"].clear()
         for w in listframe.winfo_children(): w.destroy()
         p = Path(folder.get())
         if not p.is_dir():
             messagebox.showerror("Save Fixer", "That folder does not exist."); return
         slots = saved_slots(p)
         if not slots:
-            messagebox.showerror("Save Fixer", "No SARC save folders found.\n\nSelect the folder that directly contains SARC0000~..., SARC0015~..., etc.")
+            status.set("No saves found under this folder.")
+            messagebox.showerror("Save Fixer", "No SARC saves found under this folder.\n\nChoose your profile data folder (the folder named after your profile in the data folder), its saves folder, or a save folder inside it.")
             return
         helper, game = helper_path(), game_exe()
         if not game:
             messagebox.showerror("Save Fixer", "game_scarlett_master.exe was not found.\nSet ALLSAFEHOUSES_GAME_EXE to its full path and restart the fixer."); return
-        for r, (sarc, version, mtime) in enumerate(slots):
+        for r, (sarc_dir, version, mtime) in enumerate(slots):
+            sarc = sarc_dir.name
             check = tk.BooleanVar(value=False); chap = tk.StringVar(value="")
             rowframe = ttk.Frame(listframe, padding=(0, 3)); rowframe.pack(fill="x")
             cb = ttk.Checkbutton(rowframe, variable=check, width=3); cb.pack(side="left")
-            ttk.Label(rowframe, text=sarc, width=10).pack(side="left")
+            ttk.Label(rowframe, text=sarc, width=25).pack(side="left")
             mt = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(mtime))
             ttk.Label(rowframe, text="%s   %s" % (version.name, mt), width=30).pack(side="left")
             box = ttk.Combobox(rowframe, textvariable=chap, state="readonly", width=52,
@@ -392,7 +427,7 @@ def gui():
         missing = [it["sarc"] for it in selected if chapter_number(it["chapter"].get()) not in CHAPTERS]
         if missing:
             messagebox.showerror("Save Fixer", "Choose the story step for: " + ", ".join(missing)); return
-        if not messagebox.askyesno("Save Fixer", "Fix %d selected save(s)?\n\nA full backup of the save folder will be created first.\nMake sure the game is closed." % len(selected)):
+        if not messagebox.askyesno("Save Fixer", "Fix %d selected save(s)?\n\nA full backup of the affected save folders will be created first.\nMake sure the game is closed." % len(selected)):
             return
         game, helper = game_exe(), helper_path()
         if not game:

@@ -60,13 +60,13 @@ The tool works offline while the game is closed. Use it only after you remove Al
 1. Save the game while the mod is active. Close the game.
 2. Remove `AllSafeHouses.asi` and `AllSafeHouses.early.ini` from the mods folder.
 3. Run `AllSafeHousesSaveFixer.exe`.
-4. Select your save folder. This is the folder that directly contains the `SARC0000~...`, `SARC0015~...` style folders. For larp based installs it is under `data\<profile>\saves\<user>\<slot>`. For LMB it is inside the runner's root folder in the data folder. Check your runner's readme for the save location.
+4. Select your profile data folder, for example `data\7952987A`. The fixer finds every save under its `saves` folder. You can also select the `saves` folder, an account folder, or a save folder inside it. For larp based installs the saves are under `data\<profile>\saves\<user>\<slot>`. For LMB they are inside the runner's root folder in the data folder. Check your runner's readme for the save location.
 5. Tick one or more of the listed saves. You can fix several saves in one run.
 6. Choose the story step for each save you ticked.
 7. Click `Back up folder and fix selected saves`.
 8. Start the game without the mod and load the repaired save. Check the map.
 
-The fixer makes a full backup of the selected save folder before changing anything. Backups are stored under `%LOCALAPPDATA%\AllSafeHousesSaveFixer\backups`.
+The fixer makes a full backup of every affected save folder before changing anything. Backups are stored under `%LOCALAPPDATA%\AllSafeHousesSaveFixer\backups`.
 
 If the fixer cannot find the game executable, set `ALLSAFEHOUSES_GAME_EXE` to the full path of `game_scarlett_master.exe`, then start the fixer again.
 
